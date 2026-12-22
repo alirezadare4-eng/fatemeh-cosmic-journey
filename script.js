@@ -281,23 +281,32 @@ mat2 rot2(float a) {
 }
 
 vec3 sampleNebula(vec3 rd) {
-  // Camera heading turns as we travel -> the whole sky sweeps past
+  // Very slow, smooth heading drift (distant sky barely moves, like real space)
   rd.xz = rot2(u_yaw) * rd.xz;
-  rd.xy = rot2(u_yaw * 0.35) * rd.xy;
 
   vec3 p = rd * 2.1;
   p.xy = rot2(0.32) * p.xy;
-  p.z += u_time * 0.008 + u_travel * 0.14;
+  p.z += u_time * 0.004;
 
   float n1 = fbm(p);
-  float n2 = fbm(p * 1.9 + vec3(n1 * 1.4, -u_time * 0.006 - u_travel * 0.1, 2.1));
+  float n2 = fbm(p * 1.9 + vec3(n1 * 1.4, -u_time * 0.003, 2.1));
   float band = exp(-pow(rd.y * 2.4 - rd.x * 0.45, 2.0) * 3.0);
 
-  // Near-field cosmic dust wisps we fly THROUGH (fast parallax layer)
-  vec3 nearP = rd * 1.25 + vec3(0.0, 0.0, u_travel * 0.55);
-  float wisp = fbm(nearP * 2.3 + vec3(3.1, -1.7, 0.0));
-  float wispMask = smoothstep(0.55, 0.85, wisp);
-  vec3 nearDust = mix(vec3(0.34, 0.10, 0.26), vec3(0.62, 0.42, 0.58), wisp) * wispMask * (0.22 + u_warp * 0.55);
+  // Near-field dust clouds that genuinely fly PAST us (expand outward from center)
+  vec3 nearDust = vec3(0.0);
+  vec2 q = rd.xy / max(rd.z, 0.2);
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k);
+    float cyc = u_travel * 0.32 + fk / 3.0;
+    float z = fract(cyc);                    // 0 = far away, 1 = right beside us
+    float seed = floor(cyc) * 13.17 + fk * 7.31;
+    float scale = mix(2.6, 0.38, z * z);     // features grow as they approach
+    float n = fbmFine(vec3(q * scale + vec3(seed, -seed, 0.0).xy, seed));
+    float fade = smoothstep(0.0, 0.4, z) * (1.0 - smoothstep(0.72, 1.0, z));
+    vec3 dc = mix(vec3(0.30, 0.09, 0.24), vec3(0.66, 0.46, 0.62), n);
+    nearDust += dc * smoothstep(0.52, 0.86, n) * fade;
+  }
+  nearDust *= 0.10 + u_warp * 0.5;
 
   vec3 space = vec3(0.005, 0.003, 0.012);
   vec3 plum  = vec3(0.075, 0.02, 0.095) * smoothstep(0.3, 0.88, n1);
@@ -926,9 +935,9 @@ function frame() {
   smoothMY += (mouseY - smoothMY) * 0.05;
   warpSpeed += (targetWarpSpeed - warpSpeed) * 0.055;
 
-  // Background always drifts gently, and streams past fast while flying
-  travel += 0.0012 + warpSpeed * 0.0011;
-  yaw += 0.00012 + warpSpeed * 0.00011;
+  // Smooth, eased travel: gentle drift at rest, natural streaming while flying
+  travel += 0.0010 + warpSpeed * 0.0010;
+  yaw += 0.00003 + warpSpeed * 0.000035;
 
   // Smooth shader phenomenon cross-fades
   bhWeight += (bhTarget - bhWeight) * 0.06;
