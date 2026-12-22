@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#040107" />
+  <title>سفر سه‌بعدی با ستاره تا خورشید — برای فاطمه</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gulzar&family=Vazirmatn:wght@200;300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Full-screen WebGL Photorealistic Shader Canvas + Starfield Overlay -->
+  <canvas id="space-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Opening Prompt: The Star asks "آماده‌ای؟" -->
+  <div id="intro-overlay" class="intro-overlay" role="dialog" aria-label="شروع سفر با ستاره">
+    <div class="intro-content">
+      <p class="intro-whisper">فاطمه‌ی من…</p>
+      <h1 class="intro-question">آماده‌ای باهام بیای؟</h1>
+      <p class="intro-sub">
+        من یه ستاره‌ام؛ می‌خوام از سیاره‌ی <strong>۷ مهر</strong> همراهت بشم
+        و از میونِ ستاره‌ها ببرمت تا <strong>خورشیدِ ۳۰ دی.</strong>
+      </p>
+      <button id="ready-btn" class="btn-star" type="button">
+        آره، بریم! ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- Minimal In-Flight HUD -->
+  <header id="hud" class="hud" hidden>
+    <div class="hud-left">
+      <span class="hud-dot" aria-hidden="true"></span>
+      <span id="hud-location" class="hud-location">۷ مهر</span>
+    </div>
+
+    <div class="hud-steps" id="hud-steps" aria-label="مراحل سفر">
+      <button class="h-step is-active" data-step="0" type="button" title="۷ مهر"></button>
+      <button class="h-step" data-step="1" type="button" title="آبان"></button>
+      <button class="h-step" data-step="2" type="button" title="آذر"></button>
+      <button class="h-step" data-step="3" type="button" title="دی"></button>
+      <button class="h-step is-sun" data-step="4" type="button" title="خورشیدِ ۳۰ دی"></button>
+      <button class="h-step is-moon" data-step="5" type="button" title="ماهِ همیشگیِ من"></button>
+    </div>
+
+    <div class="hud-countdown" dir="ltr" aria-label="شمارش معکوس تا ۳۰ دی">
+      <span id="cd-text">--</span>
+    </div>
+  </header>
+
+  <!-- Separate Love Letter Drawer (appears smoothly upon arrival at each 3D planet / Sun) -->
+  <section id="letter-panel" class="letter-panel" hidden aria-live="polite">
+    <div class="letter-glass" id="letter-glass">
+      <div class="letter-meta">
+        <span id="letter-tag" class="letter-tag">۷ مهر — سیاره‌ی نخست</span>
+        <button id="toggle-letter" class="letter-min" type="button" title="بستن یا باز کردن نامه">
+          تماشای فضا
+        </button>
+      </div>
+
+      <h2 id="letter-title" class="letter-title">نخستین دیدار</h2>
+      <div id="letter-body" class="letter-body"></div>
+      <p id="letter-sign" class="letter-sign"></p>
+
+      <div class="letter-actions">
+        <button id="prev-btn" class="btn-ghost" type="button">← قبلی</button>
+        <button id="next-btn" class="btn-star btn-compact" type="button">
+          پرواز به سیاره‌ی بعدی ✨
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Collapsed Reopen Button (when user hides letter to admire the 3D planet) -->
+  <button id="reopen-letter" class="reopen-btn" type="button" hidden>
+    خواندن نامه‌ی این سیاره ♡
+  </button>
+
+  <!-- Flight Banner (briefly shown during 3D warp flight) -->
+  <div id="warp-banner" class="warp-banner" hidden>
+    <p id="warp-text">در حال پرواز به سوی…</p>
+  </div>
+
+  <!-- Subtle Floating Audio Toggle -->
+  <button id="music-btn" class="music-btn" type="button" aria-pressed="false" aria-label="پخش موسیقی کهکشان">
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="music-txt">موسیقی کهکشان</span>
+  </button>
+
+  <!-- Optional Real Music Track (drop music.mp3 in this folder to use it automatically) -->
+  <audio id="bg-audio" src="music.mp3" loop preload="auto"></audio>
+
+  <script src="script.js"></script>
+</body>
+</html>
