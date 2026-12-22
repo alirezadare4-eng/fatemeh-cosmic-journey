@@ -191,6 +191,10 @@ let bhWeight = 0, bhTarget = 0;
 let whWeight = 0, whTarget = 0;
 let nebBoost = 0, nebTarget = 0;
 
+// Camera travel through space (drives moving nebula background)
+let travel = 0;
+let yaw = 0;
+
 /* ---------- WebGL GLSL Photorealistic Shader ---------- */
 const gl = glCanvas.getContext("webgl", { antialias: true, alpha: false });
 let program = null;
@@ -227,6 +231,8 @@ uniform float u_moonGlow;
 uniform float u_blackHole;
 uniform float u_wormhole;
 uniform float u_nebBoost;
+uniform float u_travel;
+uniform float u_yaw;
 
 float hash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -275,13 +281,23 @@ mat2 rot2(float a) {
 }
 
 vec3 sampleNebula(vec3 rd) {
+  // Camera heading turns as we travel -> the whole sky sweeps past
+  rd.xz = rot2(u_yaw) * rd.xz;
+  rd.xy = rot2(u_yaw * 0.35) * rd.xy;
+
   vec3 p = rd * 2.1;
   p.xy = rot2(0.32) * p.xy;
-  p.z += u_time * 0.008;
+  p.z += u_time * 0.008 + u_travel * 0.14;
 
   float n1 = fbm(p);
-  float n2 = fbm(p * 1.9 + vec3(n1 * 1.4, -u_time * 0.006, 2.1));
+  float n2 = fbm(p * 1.9 + vec3(n1 * 1.4, -u_time * 0.006 - u_travel * 0.1, 2.1));
   float band = exp(-pow(rd.y * 2.4 - rd.x * 0.45, 2.0) * 3.0);
+
+  // Near-field cosmic dust wisps we fly THROUGH (fast parallax layer)
+  vec3 nearP = rd * 1.25 + vec3(0.0, 0.0, u_travel * 0.55);
+  float wisp = fbm(nearP * 2.3 + vec3(3.1, -1.7, 0.0));
+  float wispMask = smoothstep(0.55, 0.85, wisp);
+  vec3 nearDust = mix(vec3(0.34, 0.10, 0.26), vec3(0.62, 0.42, 0.58), wisp) * wispMask * (0.22 + u_warp * 0.55);
 
   vec3 space = vec3(0.005, 0.003, 0.012);
   vec3 plum  = vec3(0.075, 0.02, 0.095) * smoothstep(0.3, 0.88, n1);
@@ -294,7 +310,7 @@ vec3 sampleNebula(vec3 rd) {
   vec3 sunAmb = vec3(0.48, 0.32, 0.08) * u_sunGlow * 0.22 * smoothstep(0.25, 0.95, n1);
   vec3 moonAmb = vec3(0.14, 0.18, 0.28) * u_moonGlow * 0.28 * smoothstep(0.25, 0.95, n1);
 
-  return space + plum + rose + dust + boost + sunAmb + moonAmb;
+  return space + plum + rose + dust + boost + sunAmb + moonAmb + nearDust;
 }
 
 float ringPattern(float r) {
@@ -650,7 +666,7 @@ if (gl) {
       "u_res", "u_time", "u_mouse", "u_planetDist", "u_planetAlpha",
       "u_isSun", "u_isMoon", "u_hasRing", "u_ringTilt", "u_bandFreq", "u_turb",
       "u_colA", "u_colB", "u_colC", "u_atmo", "u_warp", "u_sunGlow", "u_moonGlow",
-      "u_blackHole", "u_wormhole", "u_nebBoost",
+      "u_blackHole", "u_wormhole", "u_nebBoost", "u_travel", "u_yaw",
     ];
     names.forEach((n) => (uniforms[n] = gl.getUniformLocation(program, n)));
   }
@@ -910,6 +926,10 @@ function frame() {
   smoothMY += (mouseY - smoothMY) * 0.05;
   warpSpeed += (targetWarpSpeed - warpSpeed) * 0.055;
 
+  // Background always drifts gently, and streams past fast while flying
+  travel += 0.0012 + warpSpeed * 0.0011;
+  yaw += 0.00012 + warpSpeed * 0.00011;
+
   // Smooth shader phenomenon cross-fades
   bhWeight += (bhTarget - bhWeight) * 0.06;
   whWeight += (whTarget - whWeight) * 0.06;
@@ -993,6 +1013,8 @@ function frame() {
     gl.uniform1f(uniforms.u_blackHole, bhWeight);
     gl.uniform1f(uniforms.u_wormhole, whWeight);
     gl.uniform1f(uniforms.u_nebBoost, nebBoost);
+    gl.uniform1f(uniforms.u_travel, travel);
+    gl.uniform1f(uniforms.u_yaw, yaw);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
